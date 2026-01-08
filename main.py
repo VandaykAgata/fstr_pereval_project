@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 import models
 import schemas
 from database import engine, get_db
+import re
 
 # Создаем таблицы
 models.Base.metadata.create_all(bind=engine)
@@ -59,6 +60,32 @@ def submit_data(data: schemas.PerevalSchema, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         return {"status": 500, "message": f"Ошибка: {str(e)}", "id": None}
+
+# Проверка надежности пароля (из учебных данных взяла идею, решила реализовать тут)
+# Загружаем "черный список" паролей
+def is_password_weak(password: str):
+    try:
+        with open("easy_passwords.txt", "r") as f:
+            weak_passwords = [line.strip() for line in f.readlines()]
+        return password in weak_passwords
+    except FileNotFoundError:
+        return False
+
+
+def check_password_strength(password: str):
+    # 1. Проверка длины (минимум 8 символов)
+    if len(password) < 8:
+        return False, "Пароль слишком короткий (минимум 8 символов)."
+
+    # 2. Проверка на цифры, буквы и спецсимволы
+    if not re.search(r"\d", password) or not re.search(r"[A-Z]", password) or not re.search(r"\W", password):
+        return False, "Пароль должен содержать цифры, заглавные буквы и спецсимволы."
+
+    # 3. Проверка по словарю
+    if is_password_weak(password):
+        return False, "Этот пароль слишком распространенный и небезопасный."
+
+    return True, "Пароль надежный."
 
 
 # --- НОВЫЕ МЕТОДЫ СПРИНТА 2 ---
