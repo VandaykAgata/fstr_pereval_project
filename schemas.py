@@ -39,3 +39,8 @@ class PerevalSchema(BaseModel):
     coords: CoordsSchema
     level: LevelSchema
     images: List[ImageSchema]
+
+# Ответ для метода PATCH
+class PatchResponse(BaseModel):
+    state: int  # 1 - успех, 0 - ошибка
+    message: str

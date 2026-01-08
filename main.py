@@ -4,7 +4,7 @@ import models
 import schemas
 from database import engine, get_db
 
-# Создаем таблицы в базе данных при запуске
+# Создаем таблицы
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
@@ -12,27 +12,25 @@ app = FastAPI(
     description="API для отправки данных о горных перевалах туристами."
 )
 
+
+# --- МЕТОД 1: ОТПРАВКА ДАННЫХ (УЖЕ ЕСТЬ) ---
 @app.post("/submitData")
 def submit_data(data: schemas.PerevalSchema, db: Session = Depends(get_db)):
     try:
-        # 1. Работаем с пользователем (ищем или создаем)
         user = db.query(models.User).filter(models.User.email == data.user.email).first()
         if not user:
             user = models.User(**data.user.dict())
             db.add(user)
-            db.flush()  # Получаем ID пользователя, не закрывая транзакцию
+            db.flush()
 
-        # 2. Сохраняем координаты
         coords = models.Coords(**data.coords.dict())
         db.add(coords)
         db.flush()
 
-        # 3. Сохраняем уровни сложности
         level = models.Level(**data.level.dict())
         db.add(level)
         db.flush()
 
-        # 4. Создаем запись о перевале
         new_pereval = models.Pereval(
             beauty_title=data.beauty_title,
             title=data.title,
@@ -42,12 +40,11 @@ def submit_data(data: schemas.PerevalSchema, db: Session = Depends(get_db)):
             user_id=user.id,
             coords_id=coords.id,
             level_id=level.id,
-            status="new"  # Устанавливаем статус по умолчанию
+            status="new"
         )
         db.add(new_pereval)
         db.flush()
 
-        # 5. Сохраняем изображения
         for img_data in data.images:
             new_image = models.Image(
                 pereval_id=new_pereval.id,
@@ -56,19 +53,70 @@ def submit_data(data: schemas.PerevalSchema, db: Session = Depends(get_db)):
             )
             db.add(new_image)
 
-        # Подтверждаем все изменения в базе
         db.commit()
-
-        return {
-            "status": 200,
-            "message": "Отправлено успешно",
-            "id": new_pereval.id
-        }
+        return {"status": 200, "message": "Отправлено успешно", "id": new_pereval.id}
 
     except Exception as e:
-        db.rollback()  # Откатываем изменения при ошибке
-        return {
-            "status": 500,
-            "message": f"Ошибка при выполнении операции: {str(e)}",
-            "id": None
-        }
+        db.rollback()
+        return {"status": 500, "message": f"Ошибка: {str(e)}", "id": None}
+
+
+# --- НОВЫЕ МЕТОДЫ СПРИНТА 2 ---
+
+# 1. Получение одной записи по ID
+@app.get("/submitData/{id}", response_model=schemas.PerevalSchema)
+def get_pereval(id: int, db: Session = Depends(get_db)):
+    pereval = db.query(models.Pereval).filter(models.Pereval.id == id).first()
+    if not pereval:
+        raise HTTPException(status_code=404, detail="Запись не найдена")
+    return pereval
+
+
+# 2. Редактирование записи (только если статус 'new')
+@app.patch("/submitData/{id}", response_model=schemas.PatchResponse)
+def patch_pereval(id: int, data: schemas.PerevalSchema, db: Session = Depends(get_db)):
+    db_pereval = db.query(models.Pereval).filter(models.Pereval.id == id).first()
+
+    if not db_pereval:
+        return {"state": 0, "message": "Запись не найдена"}
+
+    if db_pereval.status != "new":
+        return {"state": 0, "message": f"Статус: {db_pereval.status}. Редактирование запрещено."}
+
+    try:
+        # Обновляем поля самого перевала
+        db_pereval.beauty_title = data.beauty_title
+        db_pereval.title = data.title
+        db_pereval.other_titles = data.other_titles
+        db_pereval.connect = data.connect
+        db_pereval.add_time = data.add_time
+
+        # Обновляем вложенные таблицы
+        db_pereval.coords.latitude = data.coords.latitude
+        db_pereval.coords.longitude = data.coords.longitude
+        db_pereval.coords.height = data.coords.height
+
+        db_pereval.level.winter = data.level.winter
+        db_pereval.level.summer = data.level.summer
+        db_pereval.level.autumn = data.level.autumn
+        db_pereval.level.spring = data.level.spring
+
+        # Данные пользователя НЕ меняем (это условие ТЗ)
+
+        db.commit()
+        return {"state": 1, "message": "Запись успешно обновлена"}
+
+    except Exception as e:
+        db.rollback()
+        return {"state": 0, "message": f"Ошибка БД: {str(e)}"}
+
+
+# 3. Список всех записей пользователя по email
+@app.get("/submitData/")
+def get_user_perevals(user__email: str, db: Session = Depends(get_db)):
+    perevals = db.query(models.Pereval).join(models.User).filter(models.User.email == user__email).all()
+    return perevals
+
+# Короткий способ обновить все поля объекта coords сразу( в задании этого нет, но это питоновский способ)
+#for key, value in data.coords.dict().items():
+    #setattr(db_pereval.coords, key, value)
