@@ -102,40 +102,43 @@ def get_pereval(id: int, db: Session = Depends(get_db)):
 # 2. Редактирование записи (только если статус 'new')
 @app.patch("/submitData/{id}", response_model=schemas.PatchResponse)
 def patch_pereval(id: int, data: schemas.PerevalSchema, db: Session = Depends(get_db)):
+    # 1. Ищем запись
     db_pereval = db.query(models.Pereval).filter(models.Pereval.id == id).first()
 
     if not db_pereval:
-        return {"state": 0, "message": "Запись не найдена"}
+        return {"state": 0, "message": "Запись с таким ID не найдена."}
 
+    # 2. Проверяем статус (только 'new'!)
     if db_pereval.status != "new":
-        return {"state": 0, "message": f"Статус: {db_pereval.status}. Редактирование запрещено."}
+        return {"state": 0, "message": f"Редактирование запрещено. Текущий статус: {db_pereval.status}"}
 
     try:
-        # Обновляем поля самого перевала
+        # 3. Обновляем основные поля перевала
         db_pereval.beauty_title = data.beauty_title
         db_pereval.title = data.title
         db_pereval.other_titles = data.other_titles
         db_pereval.connect = data.connect
         db_pereval.add_time = data.add_time
 
-        # Обновляем вложенные таблицы
+        # 4. Обновляем координаты
         db_pereval.coords.latitude = data.coords.latitude
         db_pereval.coords.longitude = data.coords.longitude
         db_pereval.coords.height = data.coords.height
 
+        # 5. Обновляем сложность
         db_pereval.level.winter = data.level.winter
         db_pereval.level.summer = data.level.summer
         db_pereval.level.autumn = data.level.autumn
         db_pereval.level.spring = data.level.spring
 
-        # Данные пользователя НЕ меняем (это условие ТЗ)
+        # Внимание: поле db_pereval.user НЕ трогаем согласно ТЗ
 
         db.commit()
-        return {"state": 1, "message": "Запись успешно обновлена"}
+        return {"state": 1, "message": "Запись успешно отредактирована."}
 
     except Exception as e:
         db.rollback()
-        return {"state": 0, "message": f"Ошибка БД: {str(e)}"}
+        return {"state": 0, "message": f"Ошибка при сохранении в базу: {str(e)}"}
 
 
 # 3. Список всех записей пользователя по email
@@ -144,6 +147,6 @@ def get_user_perevals(user__email: str, db: Session = Depends(get_db)):
     perevals = db.query(models.Pereval).join(models.User).filter(models.User.email == user__email).all()
     return perevals
 
-# Короткий способ обновить все поля объекта coords сразу( в задании этого нет, но это питоновский способ)
+# Короткий способ обновить все поля объекта coords сразу(в задании этого нет, но это питоновский способ)
 #for key, value in data.coords.dict().items():
     #setattr(db_pereval.coords, key, value)

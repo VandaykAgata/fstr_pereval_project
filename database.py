@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 load_dotenv()
 
 # Формируем строку подключения для PostgreSQL
-DATABASE_URL = f"postgresql://{os.getenv('FSTR_DB_LOGIN')}:{os.getenv('FSTR_DB_PASS')}@{os.getenv('FSTR_DB_HOST')}:{os.getenv('FSTR_DB_PORT')}/{os.getenv('FSTR_DB_NAME')}"
+DDATABASE_URL = f"postgresql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 # Создаем движок подключения
 engine = create_engine(DATABASE_URL)
@@ -22,3 +22,9 @@ def get_db():
         yield db
     finally:
         db.close()
+
+DB_HOST = os.getenv("FSTR_DB_HOST", "localhost")
+DB_PORT = os.getenv("FSTR_DB_PORT", "5432")
+DB_USER = os.getenv("FSTR_LOGIN", "postgres")
+DB_PASS = os.getenv("FSTR_PASS", "Keshka19071993")
+DB_NAME = os.getenv("FSTR_DB_NAME", "Sprint_base") # Имя базы данных
