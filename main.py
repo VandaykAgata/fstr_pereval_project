@@ -7,8 +7,10 @@ from database import engine, get_db
 # Создаем таблицы в базе данных при запуске
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="FSTR Pereval API")
-
+app = FastAPI(
+    title="ФСТР: REST API для мобильного приложения",
+    description="API для отправки данных о горных перевалах туристами."
+)
 
 @app.post("/submitData")
 def submit_data(data: schemas.PerevalSchema, db: Session = Depends(get_db)):
