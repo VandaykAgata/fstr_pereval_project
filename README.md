@@ -60,3 +60,13 @@ Perevals (основная информация и статус модераци
 
 🔐 Безопасность (Дополнительно)
 Реализована логика проверки надежности паролей (валидация длины, спецсимволов и проверка по словарю типичных паролей).
+
+## 📝 Примеры запросов (с хостинга)
+
+### 1. Получение записи по ID
+Вы можете проверить работу API прямо из терминала:
+curl -X 'GET' '[https://fstr-pereval-project.onrender.com/submitData/1](https://fstr-pereval-project.onrender.com/submitData/1)' -H 'accept: application/json'
+
+### 2. Получение списка по Email
+
+curl -X 'GET' '[https://fstr-pereval-project.onrender.com/submitData/?user__email=agatha@example.com](https://fstr-pereval-project.onrender.com/submitData/?user__email=agatha@example.com)' -H 'accept: application/json'
