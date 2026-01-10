@@ -20,15 +20,15 @@ def submit_data(data: schemas.PerevalSchema, db: Session = Depends(get_db)):
     try:
         user = db.query(models.User).filter(models.User.email == data.user.email).first()
         if not user:
-            user = models.User(**data.user.dict())
+            user = models.User(**data.user.model_dump())
             db.add(user)
             db.flush()
 
-        coords = models.Coords(**data.coords.dict())
+        coords = models.Coords(**data.coords.model_dump())
         db.add(coords)
         db.flush()
 
-        level = models.Level(**data.level.dict())
+        level = models.Level(**data.level.model_dump())
         db.add(level)
         db.flush()
 
@@ -148,5 +148,5 @@ def get_user_perevals(user__email: str, db: Session = Depends(get_db)):
     return perevals
 
 # Короткий способ обновить все поля объекта coords сразу(в задании этого нет, но это питоновский способ)
-#for key, value in data.coords.dict().items():
+#for key, value in data.coords.model_dump().items():
     #setattr(db_pereval.coords, key, value)
